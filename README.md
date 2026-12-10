@@ -1,3 +1,5 @@
+> **Credit:** this repository reproduces the open-source project [free-claude-code](https://github.com/Alishahryar1/free-claude-code) by [@Alishahryar1](https://github.com/Alishahryar1). The design, documentation and code are theirs; this copy exists for my own study and local use.
+
 <div align="center">
 
 <h1>
