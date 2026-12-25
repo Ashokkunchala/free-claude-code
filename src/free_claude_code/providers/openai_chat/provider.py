@@ -79,6 +79,8 @@ class OpenAIChatProvider(BaseProvider):
             log_raw_sse_events=config.log_raw_sse_events,
             log_api_error_tracebacks=config.log_api_error_tracebacks,
             endpoint_transport=endpoint_transport,
+            stream_idle_timeout=config.stream_idle_timeout,
+            stream_first_chunk_timeout=config.stream_first_chunk_timeout,
         )
 
     async def cleanup(self) -> None:
