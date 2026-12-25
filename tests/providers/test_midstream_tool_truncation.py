@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from free_claude_code.core.anthropic.stream_contracts import parse_sse_text
 from free_claude_code.core.failures import ExecutionFailure
 from free_claude_code.providers.open_router import OpenRouterProvider
 from tests.providers.request_factory import make_messages_request
@@ -30,7 +29,9 @@ class AsyncStream(SDKStreamDouble):
 
 
 def _chunk(*, content=None, finish_reason=None, tool_calls=None):
-    delta = SimpleNamespace(content=content, reasoning_content=None, tool_calls=tool_calls)
+    delta = SimpleNamespace(
+        content=content, reasoning_content=None, tool_calls=tool_calls
+    )
     choice = SimpleNamespace(delta=delta, finish_reason=finish_reason)
     return SimpleNamespace(choices=[choice], usage=None)
 
@@ -47,9 +48,7 @@ def _tool_delta(*, name, arguments, tool_id="call_1", index=0):
 @pytest.mark.asyncio
 async def test_error_chunk_during_tool_call_fails_the_turn():
     provider = OpenRouterProvider(
-        make_provider_config(
-            api_key="k", base_url="https://openrouter.ai/api/v1"
-        ),
+        make_provider_config(api_key="k", base_url="https://openrouter.ai/api/v1"),
         admission=immediate_admission(),
     )
     request = make_messages_request(
