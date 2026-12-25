@@ -5,6 +5,8 @@ from playwright.sync_api import ConsoleMessage, Page, Route, ViewportSize, expec
 
 from e2e.provider_support import close_provider, open_provider
 
+from .holds import wait_for_held
+
 
 @pytest.mark.parametrize(
     "admin_base_url", [{"MODEL": "github_models/openai/old"}], indirect=True
@@ -173,19 +175,17 @@ def test_delayed_startup_status_does_not_replace_a_manual_provider_check(
             route.continue_()
         else:
             startup.append(route)
-            page.evaluate("window.startupRequests = (window.startupRequests || 0) + 1")
 
     def hold_manual(route: Route) -> None:
         manual.append(route)
-        page.evaluate("window.manualRequests = (window.manualRequests || 0) + 1")
 
     page.route("**/admin/api/status", hold_first_status)
     page.route("**/admin/api/providers/open_router/test", hold_manual)
     page.evaluate("void refreshStartup()")
-    page.wait_for_function("window.startupRequests >= 1")
+    wait_for_held(page, startup, 1)
     dialog = open_provider(page, "open_router")
     dialog.get_by_role("button", name="Refresh models", exact=True).click()
-    page.wait_for_function("window.manualRequests >= 1")
+    wait_for_held(page, manual, 1)
     expected = "Checking..."
     if manual_result != "pending":
         manual.pop().fulfill(
@@ -302,7 +302,6 @@ def test_admin_loading_finishes_before_local_availability_checks(
 
     def hold(route):
         pending.append(route)
-        page.evaluate("window.localChecks = (window.localChecks || 0) + 1")
 
     page.route("**/admin/api/providers/*/local-status", hold)
     _open_admin(page, admin_base_url, {"width": 1280, "height": 720})
@@ -312,7 +311,7 @@ def test_admin_loading_finishes_before_local_availability_checks(
     expect(page.locator("#dirtyState")).to_have_text("No changes")
     expect(page.locator("#saveProvider")).to_be_enabled()
 
-    page.wait_for_function("window.localChecks === 3")
+    wait_for_held(page, pending, 3)
     for route in pending:
         payload = route.fetch().json()
         if payload["provider_id"] == "llamacpp":

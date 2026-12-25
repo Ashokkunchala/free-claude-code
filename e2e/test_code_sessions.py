@@ -14,6 +14,8 @@ from free_claude_code.application.code_sessions.models import (
 from free_claude_code.runtime.codex_protocol import CodexProtocol
 from tests.code_sessions_support import CodexPackets
 
+from .holds import wait_for_held
+
 
 def test_model_picker_uses_application_order_and_keeps_configured_selection(
     page,
@@ -600,7 +602,6 @@ def test_settings_apply_preserves_open_creation_and_picker(
 
     def capture_apply(route):
         pending.append(route)
-        page.evaluate("window.applyRequestIntercepted = true")
 
     page.route("**/admin/api/config/apply", capture_apply)
     page.goto(f"{admin_base_url}/admin")
@@ -608,8 +609,7 @@ def test_settings_apply_preserves_open_creation_and_picker(
     page.locator("#field-PORT").fill("8081")
     page.get_by_role("button", name="Apply", exact=True).click()
     expect(page.locator("#messageArea")).to_have_text("Applying…")
-    page.wait_for_function("window.applyRequestIntercepted === true")
-    assert len(pending) == 1
+    wait_for_held(page, pending, 1)
     page.get_by_role("button", name="Code sessions", exact=True).click()
     page.get_by_role("button", name="New code session", exact=True).click()
     form = page.get_by_role("dialog", name="New code session", exact=True)

@@ -5,6 +5,8 @@ from playwright.sync_api import Page, expect
 
 from e2e.provider_support import close_provider, open_provider
 
+from .holds import wait_for_held
+
 
 def _open_models(page: Page, admin_base_url: str) -> None:
     page.emulate_media(reduced_motion="reduce")
@@ -185,13 +187,12 @@ def test_model_suggestions_keep_server_order_after_provider_check_and_late_respo
 
     def hold_catalog(route):
         pending.append(route)
-        page.evaluate("count => { window.heldCatalogLoads = count; }", len(pending))
 
     page.route("**/admin/api/models", hold_catalog)
     for _ in range(2):
         with page.expect_request("**/admin/api/models"):
             page.evaluate("void hydrateModelOptions()")
-    page.wait_for_function("window.heldCatalogLoads === 2")
+    wait_for_held(page, pending, 2)
     with page.expect_response("**/admin/api/models"):
         pending[1].fulfill(json={"models": models, "failed_providers": []})
     with page.expect_response("**/admin/api/models") as stale:

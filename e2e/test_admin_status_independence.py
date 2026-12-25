@@ -1,6 +1,8 @@
 import pytest
 from playwright.sync_api import expect
 
+from .holds import wait_for_held
+
 
 @pytest.mark.parametrize(
     "held_id,held_button",
@@ -108,14 +110,13 @@ def test_integration_check_from_previous_config_cannot_overwrite_new_result(
 
     def hold(route):
         pending.append(route)
-        page.evaluate("window.statusChecks = (window.statusChecks || 0) + 1")
 
     page.route("**/admin/api/integrations/vscode-chat", hold)
     page.goto(f"{admin_base_url}/admin/integrations")
-    page.wait_for_function("window.statusChecks === 1")
+    wait_for_held(page, pending, 1)
     expect(page.locator("#openJetBrainsIntegration")).to_be_enabled()
     page.evaluate("void load()")
-    page.wait_for_function("window.statusChecks === 2", timeout=2000)
+    wait_for_held(page, pending, 2, timeout_ms=2000)
     old, current = pending
     current.fulfill(
         json={
