@@ -231,10 +231,10 @@ def test_device_code_connect_copy_and_cancel_ignore_an_old_poll(
     copilot.get_by_role("button", name="Cancel sign-in", exact=True).click()
     expect(copilot.get_by_role("button", name="Connect", exact=True)).to_be_enabled()
     assert accounts.cancelled == ["github_copilot"]
-    assert len(accounts.pending_status) == 1
+    held = accounts.take_pending_status(page)
     accounts.hold_status.clear()
     with page.expect_response("**/admin/api/providers/github_copilot/auth") as response:
-        accounts.pending_status.pop().fulfill(json=stale_status)
+        held.fulfill(json=stale_status)
     response.value.finished()
     page.evaluate("() => new Promise(requestAnimationFrame)")
     expect(copilot.get_by_role("button", name="Connect", exact=True)).to_be_enabled()
@@ -466,13 +466,13 @@ def test_slow_initial_account_check_does_not_erase_a_later_save_warning(
     )
     page.goto(f"{admin_base_url}/admin")
     dialog = open_provider(page, "nvidia_nim")
-    assert len(accounts.pending_status) == 1
+    held = accounts.take_pending_status(page)
     accounts.hold_status.clear()
     dialog.locator("#field-NVIDIA_NIM_API_KEY").fill("new-key")
     dialog.get_by_role("button", name="Save", exact=True).click()
     expect(page.locator("#messageArea")).to_contain_text("Verification unavailable.")
     with page.expect_response("**/admin/api/providers/github_copilot/auth") as response:
-        accounts.pending_status.pop().fulfill(json=_status("github_copilot"))
+        held.fulfill(json=_status("github_copilot"))
     response.value.finished()
     page.evaluate("() => new Promise(requestAnimationFrame)")
     expect(page.locator("#messageArea")).to_contain_text("Verification unavailable.")
