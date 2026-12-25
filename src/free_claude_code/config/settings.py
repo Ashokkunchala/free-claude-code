@@ -677,6 +677,12 @@ class Settings(BaseModel):
         default=HTTP_CONNECT_TIMEOUT_DEFAULT,
         validation_alias="HTTP_CONNECT_TIMEOUT",
     )
+    stream_idle_timeout: float = Field(
+        default=30.0, validation_alias="STREAM_IDLE_TIMEOUT"
+    )
+    stream_first_chunk_timeout: float = Field(
+        default=90.0, validation_alias="STREAM_FIRST_CHUNK_TIMEOUT"
+    )
 
     # ==================== Fast Prefix Detection ====================
     fast_prefix_detection: bool = Field(
