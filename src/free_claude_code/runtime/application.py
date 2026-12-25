@@ -39,6 +39,9 @@ from free_claude_code.providers.credential_validation import (
     CredentialStatus,
     check_credentials,
 )
+from free_claude_code.providers.runtime.model_validation import (
+    warn_unknown_configured_models,
+)
 
 from .configuration import ConfigurationService
 from .folder_picker import NativeFolderPicker
@@ -189,6 +192,12 @@ class ApplicationRuntime:
                 self.provider_manager.start_model_list_refresh()
                 self.provider_manager.set_catalog_changed_callback(
                     self._integrations.catalog_changed
+                )
+                self._startup_tasks.append(
+                    asyncio.create_task(
+                        self.warn_unknown_configured_models(),
+                        name="fcc-model-id-check",
+                    )
                 )
                 await self._integrations.start()
                 self._startup_tasks.append(
@@ -485,7 +494,18 @@ class ApplicationRuntime:
         }
 
     async def refresh_models(self) -> ProviderModelRefreshResult:
-        return await self.provider_manager.refresh_model_list_cache()
+        result = await self.provider_manager.refresh_model_list_cache()
+        await self.warn_unknown_configured_models()
+        return result
+
+    async def warn_unknown_configured_models(self) -> None:
+        """Warn once per configured model the provider catalog does not offer."""
+        try:
+            snapshot = await self.provider_manager.wait_for_catalog()
+        except Exception:
+            # An unreadable catalog is already reported by the provider manager.
+            return
+        warn_unknown_configured_models(self.settings, snapshot)
 
     async def connected_account_status(
         self, provider_id: str
