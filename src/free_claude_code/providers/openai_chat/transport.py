@@ -149,6 +149,49 @@ def _iter_visible_text_events(
     yield output.emit_text_delta(text)
 
 
+def _chunk_provider_error(chunk: Any) -> dict[str, Any] | None:
+    """Return the provider error payload one chunk carries, if it carries one."""
+    error = getattr(chunk, "error", None)
+    if error is None:
+        extra = getattr(chunk, "model_extra", None)
+        if isinstance(extra, Mapping):
+            error = extra.get("error")
+    if isinstance(error, Mapping):
+        return {str(key): value for key, value in error.items()} or None
+    if isinstance(error, str) and error.strip():
+        return {"message": error}
+    return None
+
+
+def _chunk_finish_reason(chunk: Any) -> Any:
+    choices = getattr(chunk, "choices", None)
+    if not choices:
+        return None
+    return getattr(choices[0], "finish_reason", None)
+
+
+def _chunk_reports_provider_error(chunk: Any) -> bool:
+    """Return whether a chunk ends the stream with a provider error."""
+    return (
+        _chunk_provider_error(chunk) is not None
+        or _chunk_finish_reason(chunk) == "error"
+    )
+
+
+def _provider_error_message(error: Mapping[str, Any]) -> str:
+    """Build a retry message from an upstream mid-stream error payload."""
+    message = error.get("message")
+    detail = (
+        message
+        if isinstance(message, str) and message.strip()
+        else "Provider ended the stream with an error."
+    )
+    code = error.get("code")
+    if code is None or code == "":
+        return detail
+    return f"{detail} (code {code})"
+
+
 @dataclass(frozen=True, slots=True)
 class _OpenAIChatCompletion:
     finish_reason: Any
@@ -260,6 +303,8 @@ class _OpenAIChatStreamAssembler:
         return self._raw_stop_seen or self._finish_reason is not None
 
     def observe_upstream_chunk(self, chunk: Any) -> None:
+        if _chunk_reports_provider_error(chunk):
+            return
         if chunk.choices and chunk.choices[0].finish_reason is not None:
             self._raw_stop_seen = True
 
@@ -288,6 +333,18 @@ class _OpenAIChatStreamAssembler:
         chunk_usage = getattr(chunk, "usage", None)
         if chunk_usage is not None:
             self._usage_info = chunk_usage
+
+        if _chunk_reports_provider_error(chunk):
+            # Fail the attempt so the caller retries or recovers instead of
+            # closing the turn on a silently truncated answer.
+            raise TruncatedProviderStreamError(
+                _provider_error_message(
+                    _chunk_provider_error(chunk)
+                    or {
+                        "message": "Provider ended the stream with finish_reason 'error'."
+                    }
+                )
+            )
 
         if not chunk.choices:
             return
@@ -1390,6 +1447,18 @@ class _OpenAIChatStreamRunner:
                         continue
                     choice = chunk.choices[0]
                     finish_reason = choice.finish_reason
+                    if _chunk_reports_provider_error(chunk):
+                        raise TruncatedProviderStreamError(
+                            _provider_error_message(
+                                _chunk_provider_error(chunk)
+                                or {
+                                    "message": (
+                                        "Provider ended the stream with "
+                                        "finish_reason 'error'."
+                                    )
+                                }
+                            )
+                        )
                     if is_context_window_finish_reason(finish_reason):
                         raise context_window_exceeded_provider_failure()
                     if finish_reason is not None:
