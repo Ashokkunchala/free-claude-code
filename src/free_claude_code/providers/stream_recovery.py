@@ -17,6 +17,10 @@ class TruncatedProviderStreamError(RetryableProviderProtocolError):
     """An upstream stream ended without its required terminal marker."""
 
 
+class ProviderStallError(TruncatedProviderStreamError):
+    """An upstream stream went silent for longer than the idle allowance."""
+
+
 class RecoveryFailureAction(StrEnum):
     """How one provider stream should respond to an upstream failure."""
 
