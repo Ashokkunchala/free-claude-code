@@ -28,6 +28,8 @@ class ProviderConfig:
     proxy: str | None
     log_raw_sse_events: bool
     log_api_error_tracebacks: bool
+    stream_idle_timeout: float = 30.0
+    stream_first_chunk_timeout: float = 90.0
 
 
 class BaseProvider(ABC):
