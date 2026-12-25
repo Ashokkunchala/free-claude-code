@@ -99,8 +99,9 @@ async def test_silent_end_mid_tool_arguments_never_completes_as_a_short_answer()
         side_effect=fresh_stream,
     ):
         try:
-            async for event in provider.stream_messages(_request()):
-                events.append(event)
+            events.extend(
+                [event async for event in provider.stream_messages(_request())]
+            )
         except ExecutionFailure as exc:
             assert "finish_reason" in exc.message or "tool" in exc.message.lower()
             return
