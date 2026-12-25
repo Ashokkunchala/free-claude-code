@@ -7,6 +7,8 @@ from playwright.sync_api import expect
 
 from free_claude_code.harnesses import claude_integration
 
+from .holds import wait_for_held
+
 
 @pytest.mark.parametrize(
     "integration,button_id",
@@ -25,7 +27,6 @@ def test_connection_check_uses_disabled_loading_button(
 
     def hold_check(route):
         pending.append(route)
-        page.evaluate("window.integrationChecks = (window.integrationChecks || 0) + 1")
 
     page.route(f"**/admin/api/integrations/{integration}", hold_check)
     page.goto(f"{admin_base_url}/admin/integrations")
@@ -45,10 +46,7 @@ def test_connection_check_uses_disabled_loading_button(
             == "integration-spinner"
         )
         expect(page.locator("#view-integrations .status-pill")).to_have_count(0)
-        page.wait_for_function(
-            "count => window.integrationChecks >= count", arg=visit + 1
-        )
-        assert len(pending) == 1
+        wait_for_held(page, pending, 1)
         pending.pop().fulfill(
             json={
                 "connected": connected,
@@ -280,7 +278,6 @@ def test_save_pending_and_failure_stay_in_modal(page, admin_base_url):
 
     def hold_save(route):
         requests.append(route)
-        page.evaluate("window.integrationSaveIntercepted = true")
 
     page.route(
         "**/admin/api/integrations/claude-vscode/connect",
@@ -290,7 +287,7 @@ def test_save_pending_and_failure_stay_in_modal(page, admin_base_url):
     action.click()
     expect(action).to_be_disabled()
     expect(action).to_have_text("Saving…")
-    page.wait_for_function("window.integrationSaveIntercepted === true")
+    wait_for_held(page, requests, 1)
     requests[0].fulfill(status=503, json={"detail": "Could not save settings."})
     expect(action).to_be_enabled()
     expect(page.locator("#claudeIntegrationDialog")).to_be_visible()
