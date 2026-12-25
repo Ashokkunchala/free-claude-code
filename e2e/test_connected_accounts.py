@@ -232,6 +232,7 @@ def test_device_code_connect_copy_and_cancel_ignore_an_old_poll(
     expect(copilot.get_by_role("button", name="Connect", exact=True)).to_be_enabled()
     assert accounts.cancelled == ["github_copilot"]
     held = accounts.take_pending_status(page)
+    assert not accounts.pending_status
     accounts.hold_status.clear()
     with page.expect_response("**/admin/api/providers/github_copilot/auth") as response:
         held.fulfill(json=stale_status)
@@ -467,6 +468,7 @@ def test_slow_initial_account_check_does_not_erase_a_later_save_warning(
     page.goto(f"{admin_base_url}/admin")
     dialog = open_provider(page, "nvidia_nim")
     held = accounts.take_pending_status(page)
+    assert not accounts.pending_status
     accounts.hold_status.clear()
     dialog.locator("#field-NVIDIA_NIM_API_KEY").fill("new-key")
     dialog.get_by_role("button", name="Save", exact=True).click()
