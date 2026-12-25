@@ -302,7 +302,6 @@ def test_admin_loading_finishes_before_local_availability_checks(
 
     def hold(route):
         pending.append(route)
-        page.evaluate("window.localChecks = (window.localChecks || 0) + 1")
 
     page.route("**/admin/api/providers/*/local-status", hold)
     _open_admin(page, admin_base_url, {"width": 1280, "height": 720})
@@ -312,7 +311,7 @@ def test_admin_loading_finishes_before_local_availability_checks(
     expect(page.locator("#dirtyState")).to_have_text("No changes")
     expect(page.locator("#saveProvider")).to_be_enabled()
 
-    page.wait_for_function("window.localChecks === 3")
+    wait_for_held(page, pending, 3)
     for route in pending:
         payload = route.fetch().json()
         if payload["provider_id"] == "llamacpp":
