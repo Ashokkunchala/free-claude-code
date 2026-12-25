@@ -42,6 +42,8 @@ RUNTIME_FIELDS = (
     "http_read_timeout",
     "http_write_timeout",
     "http_connect_timeout",
+    "stream_idle_timeout",
+    "stream_first_chunk_timeout",
     "fast_prefix_detection",
     "enable_network_probe_mock",
     "enable_title_generation_skip",

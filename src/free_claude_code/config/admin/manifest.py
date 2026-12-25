@@ -280,6 +280,29 @@ _NON_PROVIDER_FIELDS: tuple[ConfigFieldSpec, ...] = (
         settings_attr="http_connect_timeout",
     ),
     ConfigFieldSpec(
+        "STREAM_IDLE_TIMEOUT",
+        "Stream Idle Timeout",
+        "runtime",
+        "number",
+        settings_attr="stream_idle_timeout",
+        description=(
+            "Seconds a provider stream may stay silent between chunks before the "
+            "attempt is treated as stalled and retried or failed over."
+        ),
+    ),
+    ConfigFieldSpec(
+        "STREAM_FIRST_CHUNK_TIMEOUT",
+        "Stream First Chunk Timeout",
+        "runtime",
+        "number",
+        settings_attr="stream_first_chunk_timeout",
+        description=(
+            "Seconds to wait for a provider stream to send its first chunk. "
+            "Longer than the idle timeout because reasoning models can think "
+            "before they emit."
+        ),
+    ),
+    ConfigFieldSpec(
         "HOST",
         "Server Host",
         "runtime",

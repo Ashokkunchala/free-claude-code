@@ -58,6 +58,8 @@ def make_provider_config(
     proxy: str | None = None,
     log_raw_sse_events: bool = False,
     log_api_error_tracebacks: bool = False,
+    stream_idle_timeout: float = 30.0,
+    stream_first_chunk_timeout: float = 90.0,
 ) -> ProviderConfig:
     """Build a complete resolved config for isolated provider tests."""
 
@@ -70,6 +72,8 @@ def make_provider_config(
         proxy=proxy,
         log_raw_sse_events=log_raw_sse_events,
         log_api_error_tracebacks=log_api_error_tracebacks,
+        stream_idle_timeout=stream_idle_timeout,
+        stream_first_chunk_timeout=stream_first_chunk_timeout,
     )
 
 

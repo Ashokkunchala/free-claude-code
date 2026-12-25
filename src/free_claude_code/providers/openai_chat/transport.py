@@ -528,6 +528,8 @@ class OpenAIChatTransport:
         log_raw_sse_events: bool,
         log_api_error_tracebacks: bool,
         endpoint_transport: httpx2.AsyncBaseTransport | None = None,
+        stream_idle_timeout: float | None = None,
+        stream_first_chunk_timeout: float | None = None,
     ) -> None:
         self._client = client
         self._admission = admission
@@ -538,6 +540,8 @@ class OpenAIChatTransport:
         self._log_raw_sse_events = log_raw_sse_events
         self._log_api_error_tracebacks = log_api_error_tracebacks
         self._endpoint_transport = endpoint_transport
+        self._stream_idle_timeout = stream_idle_timeout
+        self._stream_first_chunk_timeout = stream_first_chunk_timeout
         self._model_output_caps: dict[str, int] = {}
 
     def _log_stream_transport_error(
@@ -706,6 +710,9 @@ class OpenAIChatTransport:
                         stream=True,
                     ),
                     on_event=on_event,
+                    idle_timeout=self._stream_idle_timeout,
+                    first_chunk_timeout=self._stream_first_chunk_timeout,
+                    provider_name=self._provider_name,
                 )
                 stream = self._behavior.normalize_stream(stream, body)
                 retain_attempt = True
