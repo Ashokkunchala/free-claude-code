@@ -86,6 +86,8 @@ def build_provider_config(
         proxy=proxy,
         log_raw_sse_events=settings.log_raw_sse_events,
         log_api_error_tracebacks=settings.log_api_error_tracebacks,
+        stream_idle_timeout=settings.stream_idle_timeout,
+        stream_first_chunk_timeout=settings.stream_first_chunk_timeout,
     )
 
 
@@ -101,4 +103,6 @@ def build_custom_provider_config(
         http_connect_timeout=settings.http_connect_timeout,
         log_raw_sse_events=settings.log_raw_sse_events,
         log_api_error_tracebacks=settings.log_api_error_tracebacks,
+        stream_idle_timeout=settings.stream_idle_timeout,
+        stream_first_chunk_timeout=settings.stream_first_chunk_timeout,
     )
