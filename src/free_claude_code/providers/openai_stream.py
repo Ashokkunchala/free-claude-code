@@ -3,10 +3,21 @@
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
+from typing import Protocol
 
 from openai import AsyncStream
 
 from .stream_recovery import ProviderStallError
+
+
+class ClosableEventStream[EventT](Protocol):
+    """What the adapter needs from a provider stream: reads and a close."""
+
+    def __aiter__(self) -> AsyncIterator[EventT]: ...
+
+    async def __anext__(self) -> EventT: ...
+
+    async def close(self) -> None: ...
 
 
 class OpenAIStreamAdapter[EventT](AsyncIterator[EventT]):
@@ -19,7 +30,7 @@ class OpenAIStreamAdapter[EventT](AsyncIterator[EventT]):
 
     def __init__(
         self,
-        stream: AsyncStream[EventT],
+        stream: AsyncStream[EventT] | ClosableEventStream[EventT],
         *,
         on_event: Callable[[EventT], None] | None = None,
         idle_timeout: float | None = None,
